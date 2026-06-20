@@ -34,3 +34,15 @@ class Livro:
                 return livro
         return None
 
+    @staticmethod
+    def adicionar_livro(codigo, nome, autor):
+        """Adiciona um novo livro ao arquivo, garantindo que o código e o nome sejam únicos."""
+        livros = Livro.listar_livros()
+        for livro in livros:
+            if livro["codigo"] == codigo:
+                raise ValueError(f"Já existe um livro com o código '{codigo}'.")
+            if livro["nome"].lower() == nome.lower():
+                raise ValueError(f"Já existe um livro com o nome '{nome}'.")
+        with open(ARQUIVO_LIVROS, "a", encoding="utf-8") as f:
+            f.write(f"{codigo},{nome},{autor}\n")
+
