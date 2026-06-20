@@ -228,3 +228,212 @@ class TelaPrincipal(Frame):
                                         command=lambda l=livro: self.visualizar_livro(l), style='Green.TButton')
             btn_visualizar.pack(side=RIGHT, padx=10, pady=5)
 
+    def visualizar_livro(self, livro):
+        """Abre uma nova janela com as opções para o livro selecionado"""
+        janela = Toplevel(self.parent)
+        janela.title(f"Livro - {livro['nome']}")
+        janela.geometry("500x400")
+        janela.configure(bg=self.cor_fundo)
+
+        self.centralizar_janela_secundaria(janela)
+
+        wrap_length = 460
+
+        label_nome = ttk.Label(janela, text=f"Nome: {livro['nome']}", font=('Helvetica', 14, 'bold'),
+                               wraplength=wrap_length, background=self.cor_fundo, justify=LEFT)
+        label_nome.pack(pady=10, padx=20, anchor='w')
+
+        label_autor = ttk.Label(janela, text=f"Autor: {livro['autor']}", font=('Helvetica', 14, 'bold'),
+                                wraplength=wrap_length, background=self.cor_fundo, justify=LEFT)
+        label_autor.pack(pady=10, padx=20, anchor='w')
+
+        if self.tipo_usuario == "Cliente":
+            btn_alugar = ttk.Button(janela, text="Alugar Livro",
+                                    command=lambda: self.alugar_livro(livro['codigo'], janela), style='Green.TButton')
+            btn_alugar.pack(pady=20)
+        elif self.tipo_usuario == "Bibliotecario":
+            btn_editar = ttk.Button(janela, text="Editar Livro",
+                                    command=lambda: self.editar_livro(livro['codigo'], janela), style='Green.TButton')
+            btn_editar.pack(pady=10)
+            btn_excluir = ttk.Button(janela, text="Excluir Livro",
+                                     command=lambda: self.excluir_livro(livro['codigo'], janela), style='Green.TButton')
+            btn_excluir.pack(pady=10)
+
+        btn_voltar = ttk.Button(janela, text="Voltar", command=janela.destroy, style='Green.TButton')
+        btn_voltar.pack(pady=20)
+
+    def centralizar_janela_secundaria(self, janela):
+        """Centraliza uma janela secundária"""
+        janela.update_idletasks()
+        width = janela.winfo_width()
+        height = janela.winfo_height()
+        x = (janela.winfo_screenwidth() // 2) - (width // 2)
+        y = (janela.winfo_screenheight() // 2) - (height // 2)
+        janela.geometry(f'{width}x{height}+{x}+{y}')
+
+    def alugar_livro(self, codigo_livro, janela):
+        """Função para o cliente alugar um livro"""
+        mensagem = self.usuario.realizar_emprestimo(codigo_livro)
+        messagebox.showinfo("Empréstimo", mensagem)
+        janela.destroy()
+        self.atualizar_lista_emprestimos()
+
+    def editar_livro(self, codigo_livro, janela):
+        """Função para o bibliotecário editar um livro"""
+        def confirmar_edicao():
+            novo_codigo = entry_codigo.get().strip()
+            novo_nome = entry_nome.get().strip()
+            novo_autor = entry_autor.get().strip()
+
+            if len(novo_codigo) > 10:
+                messagebox.showerror("Erro", "O código do livro não pode exceder 10 caracteres.")
+                return
+            if len(novo_nome) > 500:
+                messagebox.showerror("Erro", "O nome do livro não pode exceder 500 caracteres.")
+                return
+            if len(novo_autor) > 100:
+                messagebox.showerror("Erro", "O autor do livro não pode exceder 100 caracteres.")
+                return
+
+            if not novo_codigo or not novo_nome or not novo_autor:
+                messagebox.showerror("Erro", "Todos os campos devem ser preenchidos.")
+                return
+            try:
+                self.usuario.editar_livro(codigo_livro, novo_codigo, novo_nome, novo_autor)
+                messagebox.showinfo("Editar Livro", "Livro atualizado com sucesso!")
+                janela_editar.destroy()
+                janela.destroy()
+                self.atualizar_lista_livros()
+            except ValueError as e:
+                messagebox.showerror("Erro ao editar livro", str(e))
+
+        janela_editar = Toplevel(self.parent)
+        janela_editar.title("Editar Livro")
+        janela_editar.geometry("500x400")
+        janela_editar.configure(bg=self.cor_fundo)
+
+        self.centralizar_janela_secundaria(janela_editar)
+
+        livro_atual = self.usuario.obter_livro(codigo_livro)
+        if not livro_atual:
+            messagebox.showerror("Erro", f"Livro com código {codigo_livro} não encontrado.")
+            janela_editar.destroy()
+            return
+
+        label_codigo = ttk.Label(janela_editar, text="Novo Código:", font=('Helvetica', 12, 'bold'),
+                                 background=self.cor_fundo)
+        label_codigo.pack(pady=5, padx=20, anchor='w')
+        entry_codigo = ttk.Entry(janela_editar, font=('Helvetica', 12), width=40)
+        entry_codigo.pack(pady=5, padx=20, anchor='w')
+        entry_codigo.insert(0, livro_atual['codigo'])
+
+        label_nome = ttk.Label(janela_editar, text="Novo Nome:", font=('Helvetica', 12, 'bold'),
+                               background=self.cor_fundo)
+        label_nome.pack(pady=5, padx=20, anchor='w')
+        entry_nome = ttk.Entry(janela_editar, font=('Helvetica', 12), width=40)
+        entry_nome.pack(pady=5, padx=20, anchor='w')
+        entry_nome.insert(0, livro_atual['nome'])
+
+        label_autor = ttk.Label(janela_editar, text="Novo Autor:", font=('Helvetica', 12, 'bold'),
+                                background=self.cor_fundo)
+        label_autor.pack(pady=5, padx=20, anchor='w')
+        entry_autor = ttk.Entry(janela_editar, font=('Helvetica', 12), width=40)
+        entry_autor.pack(pady=5, padx=20, anchor='w')
+        entry_autor.insert(0, livro_atual['autor'])
+
+        btn_confirmar = ttk.Button(janela_editar, text="Salvar Alterações", command=confirmar_edicao, style='Green.TButton')
+        btn_confirmar.pack(pady=20)
+
+        btn_voltar = ttk.Button(janela_editar, text="Voltar", command=janela_editar.destroy, style='Green.TButton')
+        btn_voltar.pack(pady=10)
+
+    def excluir_livro(self, codigo_livro, janela):
+        """Função para o bibliotecário excluir um livro"""
+        resposta = messagebox.askyesno("Excluir Livro", "Tem certeza que deseja excluir este livro?")
+        if resposta:
+            try:
+                self.usuario.excluir_livro(codigo_livro)
+                messagebox.showinfo("Excluir Livro", "Livro excluído com sucesso!")
+            except ValueError as e:
+                messagebox.showerror("Erro ao excluir livro", str(e))
+            finally:
+                self.atualizar_lista_livros()
+
+    def adicionar_livro(self):
+        """Adiciona um livro (apenas para Bibliotecário)"""
+        if self.tipo_usuario == "Bibliotecario":
+            def confirmar_adicao():
+                codigo = entry_codigo.get().strip()
+                nome = entry_nome.get().strip()
+                autor = entry_autor.get().strip()
+
+                if len(codigo) > 10:
+                    messagebox.showerror("Erro", "O código do livro não pode exceder 10 caracteres.")
+                    return
+                if len(nome) > 500:
+                    messagebox.showerror("Erro", "O nome do livro não pode exceder 500 caracteres.")
+                    return
+                if len(autor) > 100:
+                    messagebox.showerror("Erro", "O autor do livro não pode exceder 100 caracteres.")
+                    return
+
+                if not codigo or not nome or not autor:
+                    messagebox.showerror("Erro", "Todos os campos devem ser preenchidos.")
+                    return
+                try:
+                    self.usuario.adicionar_livro(codigo, nome, autor)
+                    messagebox.showinfo("Adicionar Livro", "Livro adicionado com sucesso!")
+                    janela_adicionar.destroy()
+                    self.atualizar_lista_livros()
+                except ValueError as e:
+                    messagebox.showerror("Erro ao adicionar livro", str(e))
+
+            janela_adicionar = Toplevel(self.parent)
+            janela_adicionar.title("Adicionar Livro")
+            janela_adicionar.geometry("500x400")
+            janela_adicionar.configure(bg=self.cor_fundo)
+
+            self.centralizar_janela_secundaria(janela_adicionar)
+
+            label_titulo = ttk.Label(janela_adicionar, text="Adicionar Novo Livro", style='Header.TLabel')
+            label_titulo.pack(pady=10)
+
+            frame_form = Frame(janela_adicionar, bg=self.cor_fundo)
+            frame_form.pack(pady=10)
+
+            label_codigo = ttk.Label(frame_form, text="Código:", font=('Helvetica', 12, 'bold'),
+                                     background=self.cor_fundo)
+            label_codigo.grid(row=0, column=0, padx=10, pady=5, sticky='e')
+            entry_codigo = ttk.Entry(frame_form, font=('Helvetica', 12), width=40)
+            entry_codigo.grid(row=0, column=1, padx=10, pady=5)
+            entry_codigo.insert(0, "")
+
+            label_nome = ttk.Label(frame_form, text="Nome:", font=('Helvetica', 12, 'bold'),
+                                   background=self.cor_fundo)
+            label_nome.grid(row=1, column=0, padx=10, pady=5, sticky='e')
+            entry_nome = ttk.Entry(frame_form, font=('Helvetica', 12), width=40)
+            entry_nome.grid(row=1, column=1, padx=10, pady=5)
+            entry_nome.insert(0, "")
+
+            label_autor = ttk.Label(frame_form, text="Autor:", font=('Helvetica', 12, 'bold'),
+                                    background=self.cor_fundo)
+            label_autor.grid(row=2, column=0, padx=10, pady=5, sticky='e')
+            entry_autor = ttk.Entry(frame_form, font=('Helvetica', 12), width=40)
+            entry_autor.grid(row=2, column=1, padx=10, pady=5)
+            entry_autor.insert(0, "")
+
+            btn_frame = Frame(janela_adicionar, bg=self.cor_fundo)
+            btn_frame.pack(pady=20)
+
+            btn_confirmar = ttk.Button(btn_frame, text="Adicionar", command=confirmar_adicao, style='Green.TButton')
+            btn_confirmar.grid(row=0, column=0, padx=10)
+
+            btn_cancelar = ttk.Button(btn_frame, text="Cancelar", command=janela_adicionar.destroy, style='Green.TButton')
+            btn_cancelar.grid(row=0, column=1, padx=10)
+
+            btn_voltar = ttk.Button(janela_adicionar, text="Voltar", command=janela_adicionar.destroy, style='Green.TButton')
+            btn_voltar.pack(pady=10)
+
+            janela_adicionar.grab_set()
+            janela_adicionar.mainloop()
+
