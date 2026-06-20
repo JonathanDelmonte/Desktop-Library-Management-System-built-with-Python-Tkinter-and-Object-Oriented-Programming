@@ -74,3 +74,14 @@ class Livro:
         if not encontrado:
             raise ValueError(f"Nenhum livro encontrado com o código '{codigo_atual}'.")
 
+    @staticmethod
+    def remover_livro(codigo):
+        """Remove um livro pelo código."""
+        livros = Livro.listar_livros()
+        livros_filtrados = [livro for livro in livros if livro["codigo"] != codigo]
+        if len(livros) == len(livros_filtrados):
+            raise ValueError(f"Nenhum livro encontrado com o código '{codigo}'.")
+        with open(ARQUIVO_LIVROS, "w", encoding="utf-8") as f:
+            for livro in livros_filtrados:
+                f.write(f"{livro['codigo']},{livro['nome']},{livro['autor']}\n")
+
