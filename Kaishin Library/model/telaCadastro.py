@@ -120,3 +120,52 @@ class TelaCadastro(ttk.Frame):
         except Exception as e:
             messagebox.showerror("Erro", f"Ocorreu um erro ao salvar os dados: {e}")
 
+    def validar_entradas(self, gmail, usuario_nome, senha, confirmar_senha, tipo_usuario):
+        """Valida as entradas de cadastro"""
+        if "@gmail.com" not in gmail:
+            messagebox.showerror("Erro", "Por favor, insira um e-mail válido.")
+            return False
+        if len(usuario_nome) < 3:
+            messagebox.showerror("Erro", "O nome de usuário deve ter pelo menos 3 caracteres.")
+            return False
+        if len(senha) < 6:
+            messagebox.showerror("Erro", "A senha deve ter pelo menos 6 caracteres.")
+            return False
+        if senha != confirmar_senha:
+            messagebox.showerror("Erro", "As senhas não coincidem.")
+            return False
+        if tipo_usuario not in ["Bibliotecario", "Cliente"]:
+            messagebox.showerror("Erro", "Selecione um tipo de usuário válido.")
+            return False
+        return True
+
+    def carregar_dados_existentes(self, arquivo_path):
+        """Carrega dados existentes de usuários"""
+        try:
+            with open(arquivo_path, "r") as arquivo:
+                linhas = [linha.strip() for linha in arquivo if linha.strip()]
+                ultimo_id = 0
+                usuarios_existentes = []
+                emails_existentes = []
+                for linha_num, linha in enumerate(linhas, start=1):
+                    campos = linha.split(";")
+                    if len(campos) < 5:
+                        print(f"Linha {linha_num} mal formatada ou com campos insuficientes: '{linha}'")
+                        continue
+                    id_usuario = int(campos[0])
+                    gmail = campos[1].lower()
+                    nome_usuario = campos[2].lower()
+                    ultimo_id = max(ultimo_id, id_usuario)
+                    usuarios_existentes.append(nome_usuario)
+                    emails_existentes.append(gmail)
+                return ultimo_id, usuarios_existentes, emails_existentes
+        except FileNotFoundError:
+            return 0, [], []
+
+    def limpar_campos(self):
+        """Limpa os campos de entrada após cadastro"""
+        self.entrada_gmail.delete(0, END)
+        self.entrada_usuario.delete(0, END)
+        self.entrada_senha.delete(0, END)
+        self.entrada_confirmar_senha.delete(0, END)
+        self.combo_tipo_usuario.set("Cliente")
