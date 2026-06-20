@@ -96,3 +96,35 @@ class TelaPrincipal(Frame):
         y = (self.parent.winfo_screenheight() // 2) - (height // 2)
         self.parent.geometry(f'{width}x{height}+{x}+{y}')
 
+    def criar_cabecalho(self):
+        """Cria o cabeçalho com o nome e logo da empresa, alinhados ao lado direito inferior"""
+        cabecalho = Frame(self.parent, bg=self.cor_fundo)
+        cabecalho.pack(fill='x')
+
+        cabecalho_direito = Frame(cabecalho, bg=self.cor_fundo)
+        cabecalho_direito.pack(side=RIGHT, anchor='s', padx=10, pady=10)
+
+        try:
+            caminho_logo = resource_path("imagens", "logo.png")
+            image = Image.open(caminho_logo)
+
+            desired_height = 50
+            aspect_ratio = image.width / image.height
+            new_width = int(desired_height * aspect_ratio)
+            image = image.resize((new_width, desired_height), Image.LANCZOS)
+
+            self.logo_image = ImageTk.PhotoImage(image)
+        except Exception as e:
+            messagebox.showerror("Erro", f"Erro ao carregar a logo: {e}")
+            self.logo_image = None
+
+        if self.logo_image:
+            label_logo = Label(cabecalho_direito, image=self.logo_image, bg=self.cor_fundo)
+            label_logo.pack(side=LEFT, padx=5, pady=5)
+        else:
+            label_logo = None
+
+        label_nome_empresa = Label(cabecalho_direito, text="Kaishin Library", font=('Helvetica', 24, 'bold'),
+                                   bg=self.cor_fundo, fg=self.cor_borda)
+        label_nome_empresa.pack(side=LEFT, padx=10, pady=5)
+
