@@ -78,3 +78,41 @@ class Emprestimos:
 
         return "Empréstimo renovado com sucesso!"
 
+    @staticmethod
+    def excluir_emprestimo(codigo_emprestimo):
+        """Exclui um empréstimo existente."""
+        emprestimos = Emprestimos.listar_emprestimos()
+        emprestimos_atualizados = [e for e in emprestimos if not e.startswith(codigo_emprestimo + ",")]
+
+        with open(ARQUIVO_EMPRESTIMOS, "w", encoding="utf-8") as f:
+            for emprestimo in emprestimos_atualizados:
+                f.write(emprestimo + "\n")
+
+    @staticmethod
+    def gerar_codigo_emprestimo():
+        """Gera um código único para cada empréstimo."""
+        emprestimos = Emprestimos.listar_emprestimos()
+        if not emprestimos:
+            return "001"
+        else:
+            codigos = [int(e.split(",")[0]) for e in emprestimos]
+            ultimo_codigo = max(codigos)
+            return f"{ultimo_codigo + 1:03}"
+
+    @staticmethod
+    def atualizar_codigo_livro(codigo_antigo, codigo_novo):
+        """Atualiza o código do livro nos registros de empréstimos."""
+        emprestimos = []
+        with open(ARQUIVO_EMPRESTIMOS, "r", encoding="utf-8") as f:
+            for linha in f:
+                emprestimos.append(linha.strip())
+
+        with open(ARQUIVO_EMPRESTIMOS, "w", encoding="utf-8") as f:
+            for emprestimo in emprestimos:
+                campos = emprestimo.strip().split(",")
+                if len(campos) >= 6:
+                    if campos[2] == codigo_antigo:
+                        campos[2] = codigo_novo
+                    f.write(",".join(campos) + "\n")
+                else:
+                    f.write(emprestimo + "\n")
