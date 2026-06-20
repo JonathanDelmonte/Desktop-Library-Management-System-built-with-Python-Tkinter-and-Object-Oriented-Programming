@@ -661,3 +661,29 @@ class TelaPrincipal(Frame):
     def _on_mousewheel_sobre(self, event):
         self.canvas_sobre.yview_scroll(int(-1 * (event.delta / 120)), "units")
 
+    def criar_secao_perfil(self):
+        """Cria a seção Perfil"""
+        label_titulo_perfil = ttk.Label(self.frame_perfil, text="Informações do Perfil", style='Header.TLabel')
+        label_titulo_perfil.pack(pady=20)
+
+        label_nome = ttk.Label(self.frame_perfil, text=f"Nome: {self.nome_usuario}", font=('Helvetica', 14))
+        label_nome.pack(pady=5)
+
+        label_gmail = ttk.Label(self.frame_perfil, text=f"Gmail: {self.gmail_usuario}", font=('Helvetica', 14))
+        label_gmail.pack(pady=5)
+
+        label_senha = ttk.Label(self.frame_perfil, text=f"Senha: {self.senha_usuario}", font=('Helvetica', 14))
+        label_senha.pack(pady=5)
+
+        label_tipo_usuario = ttk.Label(self.frame_perfil, text=f"Tipo de Usuário: {self.tipo_usuario}",
+                                       font=('Helvetica', 14))
+        label_tipo_usuario.pack(pady=5)
+
+        btn_sair = ttk.Button(self.frame_perfil, text="Sair", command=self.sair, style='Green.TButton')
+        btn_sair.pack(pady=20)
+
+    def sair(self):
+        """Função para sair e voltar à tela de login"""
+        self.parent.destroy()
+        from model.telaLogin import telaLogin
+        telaLogin()
