@@ -578,3 +578,86 @@ class TelaPrincipal(Frame):
         messagebox.showinfo("Renovar Empréstimo", mensagem)
         self.atualizar_lista_emprestimos()
 
+    def criar_secao_sobre(self):
+        """Cria a seção Sobre Nós"""
+        container = Frame(self.frame_sobre, bg=self.cor_fundo)
+        container.pack(fill='both', expand=True, padx=10, pady=10)
+
+        self.canvas_sobre = Canvas(container, bg=self.cor_fundo, highlightthickness=0)
+        self.scrollbar_sobre = ttk.Scrollbar(container, orient=VERTICAL, command=self.canvas_sobre.yview)
+        self.canvas_sobre.configure(yscrollcommand=self.scrollbar_sobre.set)
+
+        self.sobre_frame = Frame(self.canvas_sobre, bg=self.cor_fundo)
+
+        self.canvas_sobre_window = self.canvas_sobre.create_window((0, 0), window=self.sobre_frame, anchor='nw')
+
+        self.canvas_sobre.pack(side=LEFT, fill='both', expand=True)
+        self.scrollbar_sobre.pack(side=RIGHT, fill='y')
+
+        self.sobre_frame.bind("<Configure>", lambda event: self.canvas_sobre.configure(scrollregion=self.canvas_sobre.bbox("all")))
+        self.canvas_sobre.bind("<Configure>", self._on_canvas_sobre_configure)
+
+        self.canvas_sobre.bind("<Enter>", self._bound_to_mousewheel_sobre)
+        self.canvas_sobre.bind("<Leave>", self._unbound_to_mousewheel_sobre)
+
+        label_sobre_titulo = ttk.Label(
+            self.sobre_frame,
+            text="Kaishin Library: Uma biblioteca dedicada ao aprendizado.",
+            style='Header.TLabel'
+        )
+        label_sobre_titulo.pack(pady=20)
+
+        historia_texto = (
+            "A Kaishin Library nasceu em 2024, criada por um grupo de estudantes movidos pelo desejo de transformar o acesso ao conhecimento. "
+            "Mais do que um projeto, somos uma iniciativa comprometida com a ideia de que o aprendizado é um direito universal e não um privilégio reservado a poucos. "
+            "Inspirados por essa visão, nossa missão é clara: reunir e oferecer conhecimento de forma acessível e organizada, para que qualquer pessoa, em qualquer lugar, tenha a oportunidade de aprender e crescer.\n\n"
+            "Começamos com um sistema básico de biblioteca, capaz de organizar e facilitar o acesso a livros e informações. Entretanto, nossos objetivos vão além. Queremos construir uma plataforma que vá muito além da gestão de empréstimos: uma comunidade vibrante que centralize o saber e o torne acessível a todos, sem abrir mão da qualidade.\n\n"
+            "Vivemos em um mundo onde a maior parte do conhecimento está disponível na internet, mas encontrar conteúdo de qualidade é um desafio constante. "
+            "A Kaishin Library foi idealizada para solucionar essa lacuna, reunindo informações de forma clara, confiável e acessível. Nosso objetivo principal é democratizar o aprendizado, permitindo que qualquer pessoa, independentemente de suas condições financeiras, tenha acesso a temas que vão desde ciências humanas até artes, tecnologia e muito mais.\n\n"
+            "Nosso sonho é grande, mas nosso compromisso é ainda maior. A Kaishin Library é, por enquanto, uma ideia em construção, mas acreditamos firmemente que, com esforço e dedicação, ela se tornará um marco no acesso à cultura e ao conhecimento. "
+            "Porque, no final das contas, o que nos impulsiona é a certeza de que o aprendizado compartilhado é a chave para uma sociedade mais justa, evoluída e conectada."
+        )
+
+        label_sobre_historia = ttk.Label(
+            self.sobre_frame,
+            text=historia_texto,
+            justify=LEFT,
+            wraplength=1000,
+            font=('Helvetica', 12)
+        )
+        label_sobre_historia.pack(pady=10)
+
+        label_nossa_equipe = ttk.Label(self.sobre_frame, text="Nossa Equipe", style='Header.TLabel')
+        label_nossa_equipe.pack(pady=20)
+
+        equipe_texto = (
+            "Jonathan Pereira - Delmonte - Arquiteto de Software\n"
+            "Nicolas Isaac P. de Jesus - Desenvolvedor Front-end\n"
+            "Iann Mariano Carvalho - Desenvolvedor Back-end\n"
+            "Mateus Guilherme Xavier Barbosa - Testador (QA) / Suporte Técnico\n"
+            "Renato Ramos Teófilo - Analista de Sistema / Designer de Experiência do Usuário (UX)"
+        )
+
+        label_equipe = ttk.Label(
+            self.sobre_frame,
+            text=equipe_texto,
+            justify=LEFT,
+            font=('Helvetica', 12),
+            wraplength=1000
+        )
+        label_equipe.pack(pady=10)
+
+    def _on_canvas_sobre_configure(self, event):
+        """Ajusta a largura do Frame interno para coincidir com a largura do Canvas"""
+        canvas_width = event.width
+        self.canvas_sobre.itemconfig(self.canvas_sobre_window, width=canvas_width)
+
+    def _bound_to_mousewheel_sobre(self, event):
+        self.canvas_sobre.bind_all("<MouseWheel>", self._on_mousewheel_sobre)
+
+    def _unbound_to_mousewheel_sobre(self, event):
+        self.canvas_sobre.unbind_all("<MouseWheel>")
+
+    def _on_mousewheel_sobre(self, event):
+        self.canvas_sobre.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
