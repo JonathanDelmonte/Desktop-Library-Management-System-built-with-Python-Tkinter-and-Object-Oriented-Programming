@@ -437,3 +437,144 @@ class TelaPrincipal(Frame):
             janela_adicionar.grab_set()
             janela_adicionar.mainloop()
 
+    def criar_secao_emprestimos(self):
+        """Cria a seção de Empréstimos"""
+        label_emprestimos = ttk.Label(self.frame_emprestimos, text="Empréstimos", style='Header.TLabel')
+        label_emprestimos.pack(pady=10)
+
+        search_frame = Frame(self.frame_emprestimos, bg=self.cor_fundo)
+        search_frame.pack(pady=10)
+
+        self.search_emprestimo_var = StringVar()
+        entry_search_emprestimo = ttk.Entry(search_frame, textvariable=self.search_emprestimo_var, font=('Helvetica', 12), width=30)
+        entry_search_emprestimo.pack(side=LEFT, padx=5)
+        entry_search_emprestimo.bind('<Return>', lambda event: self.atualizar_lista_emprestimos())
+
+        btn_search_emprestimo = ttk.Button(search_frame, text="Pesquisar", command=self.atualizar_lista_emprestimos, style='Green.TButton')
+        btn_search_emprestimo.pack(side=LEFT, padx=5)
+
+        container = Frame(self.frame_emprestimos, bg=self.cor_fundo)
+        container.pack(fill='both', expand=True)
+
+        self.canvas_emprestimos = Canvas(container, bg=self.cor_fundo, highlightthickness=0)
+        self.scrollbar_emprestimos = ttk.Scrollbar(container, orient=VERTICAL, command=self.canvas_emprestimos.yview)
+        self.canvas_emprestimos.configure(yscrollcommand=self.scrollbar_emprestimos.set)
+
+        self.lista_emprestimos_frame = Frame(self.canvas_emprestimos, bg=self.cor_fundo)
+
+        self.canvas_emprestimos_window = self.canvas_emprestimos.create_window((0, 0), window=self.lista_emprestimos_frame, anchor='nw')
+
+        self.canvas_emprestimos.pack(side=LEFT, fill='both', expand=True)
+        self.scrollbar_emprestimos.pack(side=RIGHT, fill='y')
+
+        self.lista_emprestimos_frame.bind("<Configure>", lambda event: self.canvas_emprestimos.configure(
+            scrollregion=self.canvas_emprestimos.bbox("all")))
+
+        self.canvas_emprestimos.bind("<Configure>", self._on_canvas_emprestimos_configure)
+
+        self.canvas_emprestimos.bind("<Enter>", self._bound_to_mousewheel_emprestimos)
+        self.canvas_emprestimos.bind("<Leave>", self._unbound_to_mousewheel_emprestimos)
+
+        self.atualizar_lista_emprestimos()
+
+    def _on_canvas_emprestimos_configure(self, event):
+        """Ajusta a largura do Frame interno para coincidir com a largura do Canvas"""
+        canvas_width = event.width
+        self.canvas_emprestimos.itemconfig(self.canvas_emprestimos_window, width=canvas_width)
+
+    def _bound_to_mousewheel_emprestimos(self, event):
+        self.canvas_emprestimos.bind_all("<MouseWheel>", self._on_mousewheel_emprestimos)
+
+    def _unbound_to_mousewheel_emprestimos(self, event):
+        self.canvas_emprestimos.unbind_all("<MouseWheel>")
+
+    def _on_mousewheel_emprestimos(self, event):
+        self.canvas_emprestimos.yview_scroll(int(-1*(event.delta/120)), "units")
+
+    def atualizar_lista_emprestimos(self):
+        """Atualiza a lista de empréstimos exibida"""
+        for widget in self.lista_emprestimos_frame.winfo_children():
+            widget.destroy()
+
+        emprestimos = self.usuario.visualizar_emprestimos()
+        print(f"Empréstimos retornados: {emprestimos}")
+        filtro = self.search_emprestimo_var.get().lower()
+
+        emprestimos_filtrados = [emprestimo for emprestimo in emprestimos if filtro in emprestimo.lower()]
+        print(f"Empréstimos filtrados: {emprestimos_filtrados}")
+
+        if not emprestimos_filtrados:
+            label_no_results = ttk.Label(
+                self.lista_emprestimos_frame,
+                text="Nenhum empréstimo encontrado.",
+                font=('Helvetica', 14),
+                anchor='center'
+            )
+            label_no_results.pack(pady=20, fill='x', expand=True)
+            return
+
+        for emprestimo in emprestimos_filtrados:
+            campos = emprestimo.strip().split(",")
+            if len(campos) < 6:
+                print(f"Linha de empréstimo mal formatada ou com campos insuficientes: '{emprestimo}'")
+                continue
+
+            data_emprestimo = campos[3]
+            data_devolucao = campos[4]
+            renovacoes = campos[5]
+
+            try:
+                data_emprestimo = datetime.strptime(data_emprestimo, '%Y-%m-%d %H:%M:%S').strftime('%d/%m/%Y %H:%M:%S')
+                data_devolucao = datetime.strptime(data_devolucao, '%Y-%m-%d %H:%M:%S').strftime('%d/%m/%Y %H:%M:%S')
+            except ValueError:
+                pass
+
+            frame_emprestimo = Frame(self.lista_emprestimos_frame, bg=self.cor_secundaria, bd=1, relief='solid')
+            frame_emprestimo.pack(fill='x', padx=10, pady=5)
+
+            info = (f"Código Empréstimo: {campos[0]}, Cliente: {campos[1]}, Livro: {campos[2]}, "
+                    f"Data Empréstimo: {data_emprestimo}, Data Devolução: {data_devolucao}, "
+                    f"Renovações: {renovacoes}")
+            label_info = ttk.Label(frame_emprestimo, text=info, font=('Helvetica', 12), wraplength=800, justify=LEFT)
+            label_info.pack(side=LEFT, padx=10, pady=5, fill='x', expand=True)
+
+            if self.tipo_usuario == "Bibliotecario":
+                btn_frame = Frame(frame_emprestimo, bg=self.cor_secundaria)
+                btn_frame.pack(side=RIGHT, padx=10)
+
+                btn_renovar = ttk.Button(btn_frame, text="Renovar",
+                                         command=lambda c=campos[0]: self.renovar_emprestimo(c), style='Green.TButton')
+                btn_renovar.pack(side=TOP, pady=2)
+
+                btn_excluir = ttk.Button(btn_frame, text="Excluir",
+                                         command=lambda c=campos[0]: self.excluir_emprestimo(c), style='Green.TButton')
+                btn_excluir.pack(side=TOP, pady=2)
+            elif self.tipo_usuario == "Cliente":
+                btn_renovar = ttk.Button(frame_emprestimo, text="Renovar",
+                                         command=lambda c=campos[0]: self.renovar_emprestimo_cliente(c), style='Green.TButton')
+                btn_renovar.pack(side=RIGHT, padx=10, pady=5)
+
+    def renovar_emprestimo(self, codigo_emprestimo):
+        """Função para o bibliotecário renovar um empréstimo"""
+        mensagem = self.usuario.renovar_emprestimo(codigo_emprestimo)
+        messagebox.showinfo("Renovar Empréstimo", mensagem)
+        self.atualizar_lista_emprestimos()
+
+    def excluir_emprestimo(self, codigo_emprestimo):
+        """Função para o bibliotecário excluir um empréstimo"""
+        resposta = messagebox.askyesno("Excluir Empréstimo", "Tem certeza que deseja excluir este empréstimo?")
+        if resposta:
+            try:
+                self.usuario.excluir_emprestimo(codigo_emprestimo)
+                messagebox.showinfo("Excluir Empréstimo", "Empréstimo excluído com sucesso!")
+            except ValueError as e:
+                messagebox.showerror("Erro ao excluir empréstimo", str(e))
+            finally:
+                self.atualizar_lista_emprestimos()
+
+    def renovar_emprestimo_cliente(self, codigo_emprestimo):
+        """Função para o cliente renovar seu empréstimo"""
+        mensagem = self.usuario.renovar_emprestimo(codigo_emprestimo)
+        messagebox.showinfo("Renovar Empréstimo", mensagem)
+        self.atualizar_lista_emprestimos()
+
