@@ -32,3 +32,14 @@ class usuario(ABC):
     def getTipoUsuario(self):
         return self.__tipoUsuario
 
+    def setEmprestimos(self, emprestimos):
+        self.__emprestimos = emprestimos
+
+    def addEmprestimo(self, emprestimo):
+        self.__emprestimos.append(emprestimo)
+
+    def removeEmprestimo(self, emprestimo):
+        self.__emprestimos.remove(emprestimo)
+
+    def getEmprestimos(self):
+        return self.__emprestimos
