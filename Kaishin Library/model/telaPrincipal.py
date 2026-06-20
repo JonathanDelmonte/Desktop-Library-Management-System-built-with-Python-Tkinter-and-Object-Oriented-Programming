@@ -128,3 +128,103 @@ class TelaPrincipal(Frame):
                                    bg=self.cor_fundo, fg=self.cor_borda)
         label_nome_empresa.pack(side=LEFT, padx=10, pady=5)
 
+    def criar_secao_livros(self):
+        """Cria a seção de Livros"""
+        label_livros = ttk.Label(self.frame_livros, text=f"Bem-vindo, {self.nome_usuario}!", style='Header.TLabel')
+        label_livros.pack(pady=10)
+
+        search_frame = Frame(self.frame_livros, bg=self.cor_fundo)
+        search_frame.pack(pady=10)
+
+        self.search_var = StringVar()
+        entry_search = ttk.Entry(search_frame, textvariable=self.search_var, font=('Helvetica', 12), width=30)
+        entry_search.pack(side=LEFT, padx=5)
+        entry_search.bind('<Return>', lambda event: self.atualizar_lista_livros())
+
+        btn_search = ttk.Button(search_frame, text="Pesquisar", command=self.atualizar_lista_livros, style='Green.TButton')
+        btn_search.pack(side=LEFT, padx=5)
+
+        if self.tipo_usuario == "Bibliotecario":
+            btn_add = ttk.Button(search_frame, text="Adicionar Livro", command=self.adicionar_livro, style='Green.TButton')
+            btn_add.pack(side=LEFT, padx=5)
+
+        container = Frame(self.frame_livros, bg=self.cor_fundo)
+        container.pack(fill='both', expand=True)
+
+        self.canvas_livros = Canvas(container, bg=self.cor_fundo, highlightthickness=0)
+        self.scrollbar_livros = ttk.Scrollbar(container, orient=VERTICAL, command=self.canvas_livros.yview)
+        self.canvas_livros.configure(yscrollcommand=self.scrollbar_livros.set)
+
+        self.lista_livros_frame = Frame(self.canvas_livros, bg=self.cor_fundo)
+
+        self.canvas_livros_window = self.canvas_livros.create_window((0, 0), window=self.lista_livros_frame, anchor='nw')
+
+        self.canvas_livros.pack(side=LEFT, fill='both', expand=True)
+        self.scrollbar_livros.pack(side=RIGHT, fill='y')
+
+        self.lista_livros_frame.bind("<Configure>", lambda event: self.canvas_livros.configure(
+            scrollregion=self.canvas_livros.bbox("all")))
+
+        self.canvas_livros.bind("<Configure>", self._on_canvas_livros_configure)
+
+        self.canvas_livros.bind("<Enter>", self._bound_to_mousewheel_livros)
+        self.canvas_livros.bind("<Leave>", self._unbound_to_mousewheel_livros)
+
+        self.atualizar_lista_livros()
+
+    def _on_canvas_livros_configure(self, event):
+        """Ajusta a largura do Frame interno para coincidir com a largura do Canvas"""
+        canvas_width = event.width
+        self.canvas_livros.itemconfig(self.canvas_livros_window, width=canvas_width)
+
+    def _bound_to_mousewheel_livros(self, event):
+        self.canvas_livros.bind_all("<MouseWheel>", self._on_mousewheel_livros)
+
+    def _unbound_to_mousewheel_livros(self, event):
+        self.canvas_livros.unbind_all("<MouseWheel>")
+
+    def _on_mousewheel_livros(self, event):
+        self.canvas_livros.yview_scroll(int(-1*(event.delta/120)), "units")
+
+    def atualizar_lista_livros(self):
+        """Atualiza a lista de livros exibida"""
+        for widget in self.lista_livros_frame.winfo_children():
+            widget.destroy()
+
+        livros = self.usuario.visualizar_livros()
+        print(f"Livros retornados: {livros}")
+        filtro = self.search_var.get().lower()
+
+        livros_filtrados = [livro for livro in livros if filtro in livro['nome'].lower() or filtro in livro['autor'].lower()]
+        print(f"Livros filtrados: {livros_filtrados}")
+
+        if not livros_filtrados:
+            label_no_results = ttk.Label(
+                self.lista_livros_frame,
+                text="Nenhum livro encontrado.",
+                font=('Helvetica', 14),
+                anchor='center'
+            )
+            label_no_results.pack(pady=20, fill='x', expand=True)
+            return
+
+        for idx, livro in enumerate(livros_filtrados):
+            frame_livro = Frame(self.lista_livros_frame, bg=self.cor_secundaria, bd=1, relief='solid')
+            frame_livro.pack(fill='x', padx=10, pady=5)
+
+            titulo_formatado = (livro['nome'][:497] + '...') if len(livro['nome']) > 500 else livro['nome']
+            autor_formatado = (livro['autor'][:97] + '...') if len(livro['autor']) > 100 else livro['autor']
+
+            label_info = ttk.Label(
+                frame_livro,
+                text=f"{livro['codigo']} - {titulo_formatado} por {autor_formatado}",
+                font=('Helvetica', 12),
+                wraplength=800,
+                justify=LEFT
+            )
+            label_info.pack(side=LEFT, padx=10, pady=5, fill='x', expand=True)
+
+            btn_visualizar = ttk.Button(frame_livro, text="Visualizar Livro",
+                                        command=lambda l=livro: self.visualizar_livro(l), style='Green.TButton')
+            btn_visualizar.pack(side=RIGHT, padx=10, pady=5)
+
