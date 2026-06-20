@@ -119,3 +119,57 @@ class telaLogin:
             traceback.print_exc()
             messagebox.showerror("Erro", f"Ocorreu um erro ao validar o login: {e}")
 
+    def abrir_tela_principal(self, tipo_usuario, nome_usuario, senha_usuario, gmail_usuario):
+        """Abre a Tela Principal após login bem-sucedido"""
+        self.janela.destroy()
+
+        from model.telaPrincipal import TelaPrincipal
+
+        root = Tk()
+        root.title("Kaishin Library - Programa Principal")
+        root.geometry("1200x800")
+        root.configure(bg="#f0f0f0")
+
+        self.center_window_main(root, 1200, 800)
+
+        tela_principal = TelaPrincipal(root, tipo_usuario, nome_usuario, senha_usuario, gmail_usuario)
+        tela_principal.pack(fill="both", expand=True)
+
+        root.mainloop()
+
+    def center_window_main(self, window, width, height):
+        """Centraliza a janela principal na tela do usuário."""
+        screen_width = window.winfo_screenwidth()
+        screen_height = window.winfo_screenheight()
+        x = int((screen_width / 2) - (width / 2))
+        y = int((screen_height / 2) - (height / 2))
+        window.geometry(f'{width}x{height}+{x}+{y}')
+
+    def abrir_cadastro(self):
+        """Abre a Tela de Cadastro"""
+        self.janela.withdraw()
+        self.cadastro_window = Toplevel()
+        self.cadastro_window.title("Kaishin Library - Cadastro")
+        window_width = 500
+        window_height = 700
+        self.center_window_toplevel(self.cadastro_window, window_width, window_height)
+        self.cadastro_window.resizable(False, False)
+        self.cadastro_window.configure(bg="#f0f0f0")
+
+        from model.telaCadastro import TelaCadastro
+
+        self.tela_cadastro = TelaCadastro(parent=self.cadastro_window, voltar_callback=self.voltar_login)
+        self.tela_cadastro.pack(fill="both", expand=True)
+
+    def center_window_toplevel(self, window, width, height):
+        """Centraliza a janela Toplevel na tela do usuário."""
+        screen_width = window.winfo_screenwidth()
+        screen_height = window.winfo_screenheight()
+        x = int((screen_width / 2) - (width / 2))
+        y = int((screen_height / 2) - (height / 2))
+        window.geometry(f'{width}x{height}+{x}+{y}')
+
+    def voltar_login(self):
+        """Volta para a Tela de Login a partir da Tela de Cadastro"""
+        self.cadastro_window.destroy()
+        self.janela.deiconify()
